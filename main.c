@@ -69,3 +69,131 @@ int validarToken(const char *token) {
     }
     return 0;
 }
+
+//generar token valido
+void generarToken(char *token) {
+    int i;
+    for (i = 0; i < 3; i++) token[i] = 'A' + rand()%26;
+    token[3] = '1' + rand()%9;
+    for (i = 4; i < 7; i++) token[i] = '0' + rand()%10;
+    token[7] = '_';
+    for (i = 8; i < 11; i++) {
+        if (rand()%2) token[i] = 'a' + rand()%26;
+        else token[i] = '0' + rand()%10;
+    }
+    char impares[] = {'1','3','5','7','9'};
+    token[11] = impares[rand()%5];
+    token[12] = '\0';
+}
+
+//guardar historial en archivo JSON
+void guardarHistorial() {
+    FILE *f = fopen(FILE_NAME, "w");
+    if (!f) {
+        printf("Error al abrir archivo para guardar historial.\n");
+        return;
+    }
+    fprintf(f, "{\n");
+    fprintf(f, "  \"tokensProbados\": [\n");
+    for (int i = 0; i < totalProbados; i++) {
+        fprintf(f, "    \"%s\"%s\n", tokensProbados[i], (i == totalProbados-1) ? "" : ",");
+    }
+    fprintf(f, "  ],\n");
+    fprintf(f, "  \"tokensCreados\": [\n");
+    for (int i = 0; i < totalCreados; i++) {
+        fprintf(f, "    \"%s\"%s\n", tokensCreados[i], (i == totalCreados-1) ? "" : ",");
+    }
+    fprintf(f, "  ]\n");
+    fprintf(f, "}\n");
+    fclose(f);
+}
+
+
+//cargar historial desde archivo JSON
+
+void cargarHistorial() {
+    FILE *f = fopen(FILE_NAME, "r");
+    if (!f) return;
+
+    char linea[256];
+    while (fgets(linea, sizeof(linea), f)) {
+        char token[TOKEN_LEN];
+        if (strstr(linea, "tokensProbados") || strstr(linea, "tokensCreados")) continue;
+        if (sscanf(linea, " \"%12[^\"]\"", token) == 1) {
+            if (totalProbados < MAX_TOKENS) {
+                strcpy(tokensProbados[totalProbados++], token);
+            }
+        }
+    }
+    fclose(f);
+}
+
+
+//mostrar historial
+
+void mostrarHistorial() {
+    printf("\n--- Tokens Probados ---\n");
+    for (int i = 0; i < totalProbados; i++) {
+        printf("%d) %s\n", i+1, tokensProbados[i]);
+    }
+    printf("\n--- Tokens Creados ---\n");
+    for (int i = 0; i < totalCreados; i++) {
+        printf("%d) %s\n", i+1, tokensCreados[i]);
+    }
+}
+
+
+//menu principal
+
+int main() {
+    srand(time(NULL));
+    int opcion;
+    char token[TOKEN_LEN];
+
+    cargarHistorial();
+
+    do {
+        printf("\n===== MENU =====\n");
+        printf("1. Probar un token\n");
+        printf("2. Crear token nuevo válido\n");
+        printf("3. Mostrar historial\n");
+        printf("0. Salir\n");
+        printf("Opción: ");
+        scanf("%d", &opcion);
+
+        switch(opcion) {
+            case 1:
+                printf("Ingrese el token a probar (12 caracteres): ");
+                scanf("%s", token);
+                if (validarToken(token)) {
+                    printf("Token VALIDO ✅\n");
+                } else {
+                    printf("Token INVALIDO ❌\n");
+                }
+                if (totalProbados < MAX_TOKENS) {
+                    strcpy(tokensProbados[totalProbados++], token);
+                }
+                guardarHistorial();
+                break;
+            case 2:
+                generarToken(token);
+                printf("Token generado: %s\n", token);
+                if (totalCreados < MAX_TOKENS) {
+                    strcpy(tokensCreados[totalCreados++], token);
+                }
+                guardarHistorial();
+                break;
+            case 3:
+                mostrarHistorial();
+                break;
+            case 0:
+                printf("Saliendo...\n");
+                break;
+            default:
+                printf("Opción inválida\n");
+        }
+    } while(opcion != 0);
+
+    return 0;
+}
+
